@@ -19,8 +19,7 @@ const useChairPerson = () => {
     useEffect(() => {
         (async () => {
             const result = await publicClient.readContract({
-                address: import.meta.env
-                    .VITE_QUADRATIC_GOVERNANCE_VOTING_CONTRACT,
+                address: import.meta.env.VITE_QUADRATIC_GOVERNANCE_VOTING_CONTRACT,
                 abi: QUADRATIC_GOVERNANCE_VOTING_CONTRACT_ABI,
                 functionName: "chairperson",
             });

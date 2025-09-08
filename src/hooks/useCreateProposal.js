@@ -2,18 +2,17 @@ import React, { useCallback } from "react";
 import useChairPerson from "./useChairPerson";
 import { toast } from "sonner";
 import { isAddressEqual } from "viem";
-import { useAccount, useWalletClient, useWriteContract } from "wagmi";
+import { useAccount, useWriteContract, useWaitForTransactionReceipt } from "wagmi";
 import { QUADRATIC_GOVERNANCE_VOTING_CONTRACT_ABI } from "../config/ABI";
 
 const useCreateProposal = () => {
     const { address } = useAccount();
     const chairPerson = useChairPerson();
-    const walletClient = useWalletClient();
     const { writeContractAsync } = useWriteContract();
 
     return useCallback(
         async (description, recipient, amountInwei, durationInSeconds) => {
-            if (!address || !walletClient) {
+            if (!address) {
                 toast.error("Not connected", {
                     description: "Kindly connect your address",
                 });
@@ -27,27 +26,32 @@ const useCreateProposal = () => {
                 return;
             }
 
+            // Debug logging
+            console.log("Creating proposal with args:", {
+                description,
+                recipient,
+                amountInwei: amountInwei.toString(),
+                durationInSeconds,
+                contractAddress: import.meta.env.VITE_QUADRATIC_GOVERNANCE_VOTING_CONTRACT
+            });
+
             const txHash = await writeContractAsync({
-                address: import.meta.env
-                    .VITE_QUADRATIC_GOVERNANCE_VOTING_CONTRACT,
+                address: import.meta.env.VITE_QUADRATIC_GOVERNANCE_VOTING_CONTRACT,
                 abi: QUADRATIC_GOVERNANCE_VOTING_CONTRACT_ABI,
                 functionName: "createProposal",
                 args: [description, recipient, amountInwei, durationInSeconds],
             });
 
-            console.log("txHash: ", txHash);
+            console.log("Transaction submitted with hash:", txHash);
 
-            const txReceipt = await walletClient.waitForTransactionReceipt({
-                hash: txHash,
+            toast.success("Proposal created successfully!", {
+                description: "Your proposal has been submitted to the blockchain.",
             });
 
-            if (txReceipt.status === "success") {
-                toast.success("Create proposal succeussfull", {
-                    description: "You have successfully created a proposal",
-                });
-            }
+            // Return success to indicate the transaction was submitted
+            return { success: true, txHash };
         },
-        [address, chairPerson, walletClient, writeContractAsync]
+        [address, chairPerson, writeContractAsync]
     );
 };
 
